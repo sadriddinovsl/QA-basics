@@ -1,0 +1,1501 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QA Старт — основы тестирования с практикой</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;450;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F0F3F9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1622" media="(prefers-color-scheme: dark)">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F0F3F9; --surface:#FFFFFF; --surface-2:#F3F6FB;
+    --ink:#15233B; --muted:#55647D; --line:#DBE2EE;
+    --box:#C2CCDB; --solid:#15233B; --header:rgba(240,243,249,.85);
+    --accent:#3A57E8; --accent-soft:#E7EAFD; --accent-ink:#3A57E8;
+    --pass:#1E9149; --pass-soft:#E2F4E9; --pass-ink:#0C6B32;
+    --fail:#DB2B43; --fail-soft:#FBE6EA; --fail-ink:#A11036;
+    --pend:#0E8A8A; --pend-soft:#D9F2F2; --pend-ink:#0A6E6E;
+    --r:14px; --r-sm:10px;
+    --shadow:0 1px 2px rgba(21,35,59,.04),0 8px 24px rgba(21,35,59,.06);
+    --mono:'JetBrains Mono',ui-monospace,monospace;
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,sans-serif;
+  }
+  /* ---------- Тёмная тема ---------- */
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme]){
+      --bg:#0F1622; --surface:#172334; --surface-2:#1D293C;
+      --ink:#E7ECF4; --muted:#9AA8BE; --line:#2E3D56;
+      --box:#3A4A66; --solid:#33445F; --header:rgba(15,22,34,.82);
+      --accent:#4E63E8; --accent-soft:#1E2748; --accent-ink:#93A4FF;
+      --pass:#22A152; --pass-soft:#16331F; --pass-ink:#62D98C;
+      --fail:#E0405A; --fail-soft:#341622; --fail-ink:#FF92A6;
+      --pend:#13A3A3; --pend-soft:#11302F; --pend-ink:#5ED9D6;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0F1622; --surface:#172334; --surface-2:#1D293C;
+    --ink:#E7ECF4; --muted:#9AA8BE; --line:#2E3D56;
+    --box:#3A4A66; --solid:#33445F; --header:rgba(15,22,34,.82);
+    --accent:#4E63E8; --accent-soft:#1E2748; --accent-ink:#93A4FF;
+    --pass:#22A152; --pass-soft:#16331F; --pass-ink:#62D98C;
+    --fail:#E0405A; --fail-soft:#341622; --fail-ink:#FF92A6;
+    --pend:#13A3A3; --pend-soft:#11302F; --pend-ink:#5ED9D6;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.4);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink);
+    font-family:var(--body); line-height:1.55;
+    font-size:16px; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--accent-ink)}
+  ::selection{background:var(--accent-soft)}
+
+  /* ---------- Header ---------- */
+  .top{
+    position:sticky; top:0; z-index:50;
+    background:var(--header); backdrop-filter:saturate(140%) blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .top-in{max-width:880px; margin:0 auto; padding:12px 18px;
+    display:flex; align-items:center; gap:14px; flex-wrap:wrap}
+  .brand{display:flex; align-items:center; gap:10px; font-family:var(--disp);
+    font-weight:700; letter-spacing:-.01em; font-size:18px}
+  .brand .mark{
+    width:30px; height:30px; border-radius:8px; background:var(--solid);
+    color:#fff; font-family:var(--mono); font-weight:600; font-size:13px;
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;
+  }
+  .brand small{color:var(--muted); font-family:var(--body); font-weight:450; font-size:12px; display:block; letter-spacing:0}
+  .run{margin-left:auto; min-width:150px}
+  .run-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:5px}
+  .run-head .lbl{font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+  .run-head .cnt{font-family:var(--mono); font-weight:600; font-size:13px}
+  .run-head .cnt b{color:var(--pass-ink)}
+  .bar{height:6px; background:var(--line); border-radius:99px; overflow:hidden}
+  .bar > i{display:block; height:100%; width:0; background:var(--pass);
+    border-radius:99px; transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+  /* ---------- Tabs ---------- */
+  .tabs-wrap{position:sticky; top:62px; z-index:40; background:var(--bg); border-bottom:1px solid var(--line)}
+  .tabs{max-width:880px; margin:0 auto; padding:10px 18px; display:flex; gap:8px;
+    overflow-x:auto; scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:0 0 auto; display:flex; align-items:center; gap:7px; cursor:pointer;
+    padding:7px 12px; border-radius:99px; border:1px solid var(--line);
+    background:var(--surface); font-size:13px; font-weight:500; color:var(--muted);
+    white-space:nowrap; transition:.15s; min-height:38px}
+  .tab:hover{border-color:var(--box)}
+  .tab.active{background:var(--solid); color:#fff; border-color:var(--solid)}
+  .tab .st{width:16px; height:16px; border-radius:99px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center; font-size:10px; font-family:var(--mono)}
+  .tab .st.todo{border:1.5px solid var(--box)}
+  .tab.active .st.todo{border-color:rgba(255,255,255,.5)}
+  .tab .st.prog{background:var(--pend-soft); color:var(--pend-ink)}
+  .tab .st.done{background:var(--pass); color:#fff}
+  .tab .num{font-family:var(--mono); font-weight:600; opacity:.75}
+
+  /* ---------- Layout ---------- */
+  main{max-width:880px; margin:0 auto; padding:26px 18px 90px}
+  .eyebrow{font-family:var(--mono); font-size:12px; letter-spacing:.08em;
+    text-transform:uppercase; color:var(--accent-ink); font-weight:600; margin-bottom:8px}
+  h1.mt{font-family:var(--disp); font-size:30px; line-height:1.12; letter-spacing:-.02em;
+    margin:0 0 10px; font-weight:700}
+  .lead{color:var(--muted); font-size:16px; margin:0 0 8px}
+
+  section.block{margin-top:26px}
+  h2{font-family:var(--disp); font-size:19px; letter-spacing:-.01em; margin:0 0 12px; font-weight:600;
+    display:flex; align-items:center; gap:9px}
+  h2 .tg{font-family:var(--mono); font-size:11px; font-weight:600; color:var(--accent-ink);
+    background:var(--accent-soft); padding:3px 8px; border-radius:6px; letter-spacing:.04em; text-transform:uppercase}
+  h2 .tg.prac{color:var(--pend-ink); background:var(--pend-soft)}
+  h2 .tg.quiz{color:var(--pass-ink); background:var(--pass-soft)}
+  p{margin:0 0 12px}
+
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    padding:18px; box-shadow:var(--shadow)}
+  .card + .card{margin-top:12px}
+
+  ul.clean{list-style:none; padding:0; margin:0 0 12px}
+  ul.clean li{padding-left:24px; position:relative; margin-bottom:9px}
+  ul.clean li::before{content:""; position:absolute; left:6px; top:9px;
+    width:6px; height:6px; border-radius:99px; background:var(--accent)}
+  ol.steps{margin:0 0 12px; padding-left:0; counter-reset:s; list-style:none}
+  ol.steps li{position:relative; padding-left:38px; margin-bottom:11px; counter-increment:s}
+  ol.steps li::before{content:counter(s); position:absolute; left:0; top:-1px;
+    width:26px; height:26px; border-radius:8px; background:var(--solid); color:#fff;
+    font-family:var(--mono); font-size:13px; font-weight:600;
+    display:flex; align-items:center; justify-content:center}
+  ol.steps li b{font-weight:600}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px}
+  .mini{background:var(--surface-2); border:1px solid var(--line); border-radius:var(--r-sm); padding:14px}
+  .mini h4{margin:0 0 5px; font-family:var(--disp); font-size:15px; font-weight:600}
+  .mini p{margin:0; font-size:14px; color:var(--muted)}
+  .mini .pill{display:inline-block; font-family:var(--mono); font-size:11px; font-weight:600;
+    padding:2px 7px; border-radius:6px; margin-bottom:8px}
+
+  .note{border-left:3px solid var(--accent); background:var(--surface-2);
+    padding:12px 14px; border-radius:0 var(--r-sm) var(--r-sm) 0; font-size:14.5px; margin:0 0 12px}
+  .note b{font-weight:600}
+  .note.warn{border-color:var(--pend)}
+
+  code,.code{font-family:var(--mono); font-size:13px; background:var(--surface-2);
+    border:1px solid var(--line); padding:1px 6px; border-radius:5px}
+  pre.code{display:block; padding:13px 15px; overflow-x:auto; line-height:1.5; white-space:pre}
+
+  table.t{width:100%; border-collapse:collapse; font-size:14px; margin:0 0 12px;
+    background:var(--surface); border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden}
+  table.t th,table.t td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line)}
+  table.t th{background:var(--surface-2); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted)}
+  table.t tr:last-child td{border-bottom:none}
+  table.t .mono{font-family:var(--mono); font-weight:600}
+
+  /* ---------- Interactive ---------- */
+  .task{background:var(--surface); border:1px solid var(--line); border-radius:var(--r);
+    padding:18px; box-shadow:var(--shadow)}
+  .task .q{font-weight:500; margin-bottom:14px}
+  .task .q .scn{display:block; background:var(--surface-2); border:1px solid var(--line);
+    border-radius:var(--r-sm); padding:11px 13px; margin-top:8px; font-size:14.5px; color:var(--ink)}
+
+  .opts{display:flex; flex-direction:column; gap:8px}
+  .opt{display:flex; align-items:center; gap:10px; text-align:left; cursor:pointer;
+    padding:11px 13px; border:1px solid var(--line); border-radius:var(--r-sm);
+    background:var(--surface); font:inherit; font-size:14.5px; color:var(--ink); transition:.12s; width:100%}
+  .opt:hover:not([disabled]){border-color:var(--box); background:var(--surface-2)}
+  .opt .ic{width:20px; height:20px; flex:0 0 auto; border-radius:6px; border:1.5px solid var(--box);
+    display:flex; align-items:center; justify-content:center; font-size:12px; font-family:var(--mono)}
+  .opt.correct{border-color:var(--pass); background:var(--pass-soft)}
+  .opt.correct .ic{background:var(--pass); border-color:var(--pass); color:#fff}
+  .opt.wrong{border-color:var(--fail); background:var(--fail-soft)}
+  .opt.wrong .ic{background:var(--fail); border-color:var(--fail); color:#fff}
+  .opt[disabled]{cursor:default; opacity:.92}
+
+  .fb{margin-top:12px; padding:11px 13px; border-radius:var(--r-sm); font-size:14px; display:none}
+  .fb.show{display:block}
+  .fb.ok{background:var(--pass-soft); color:var(--pass-ink)}
+  .fb.no{background:var(--fail-soft); color:var(--fail-ink)}
+  .fb b{font-weight:600}
+
+  .btn{font:inherit; font-weight:600; font-size:14px; cursor:pointer; border:none;
+    background:var(--accent); color:#fff; padding:10px 16px; border-radius:var(--r-sm); transition:.15s}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:var(--surface); color:var(--ink); border:1px solid var(--line)}
+  .btn.ghost:hover{background:var(--surface-2); filter:none}
+  .btn[disabled]{opacity:.5; cursor:default}
+  .btn-row{display:flex; gap:9px; flex-wrap:wrap; margin-top:14px}
+
+  .matchgrid{display:grid; grid-template-columns:auto 1fr; gap:8px 12px; align-items:center}
+  .mcode{font-family:var(--mono); font-weight:600; font-size:15px; background:var(--solid); color:#fff;
+    padding:7px 12px; border-radius:8px; text-align:center}
+  select.sel{font:inherit; font-size:14px; padding:9px 11px; border:1px solid var(--line);
+    border-radius:var(--r-sm); background:var(--surface); color:var(--ink); width:100%; cursor:pointer}
+  select.sel.ok{border-color:var(--pass); background:var(--pass-soft)}
+  select.sel.no{border-color:var(--fail); background:var(--fail-soft)}
+
+  .bld-field{margin-bottom:12px}
+  .bld-field label{display:block; font-weight:600; font-size:13px; margin-bottom:5px}
+  .bld-field label .hint{font-weight:450; color:var(--muted); font-size:12px}
+  textarea.ta{width:100%; font:inherit; font-size:14px; padding:10px 12px; border:1px solid var(--line);
+    border-radius:var(--r-sm); background:var(--surface); color:var(--ink); resize:vertical; min-height:42px; line-height:1.5}
+  textarea.ta:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:transparent}
+  .sample{margin-top:12px; border:1px dashed var(--accent); border-radius:var(--r-sm);
+    background:var(--accent-soft); padding:14px; font-size:14px; display:none}
+  .sample.show{display:block}
+  .sample h5{margin:0 0 8px; font-family:var(--disp); font-size:13px; color:var(--accent-ink); text-transform:uppercase; letter-spacing:.05em}
+  .sample .row{margin-bottom:7px}
+  .sample .row b{display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.03em; margin-bottom:2px}
+
+  .bound-io{display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:6px}
+  .bound-io input{font:inherit; font-family:var(--mono); font-size:16px; padding:10px 12px;
+    border:1px solid var(--line); border-radius:var(--r-sm); width:130px; text-align:center; background:var(--surface); color:var(--ink)}
+  .bound-io input:focus{outline:2px solid var(--accent); outline-offset:1px; border-color:transparent}
+  .verdict{font-family:var(--mono); font-weight:600; font-size:14px; padding:8px 13px; border-radius:99px}
+  .verdict.v-valid{background:var(--pass-soft); color:var(--pass-ink)}
+  .verdict.v-invalid{background:var(--fail-soft); color:var(--fail-ink)}
+  .verdict.v-bound{background:var(--pend-soft); color:var(--pend-ink)}
+  .chips{display:flex; gap:7px; flex-wrap:wrap; margin-top:12px}
+  .chip{font-family:var(--mono); font-size:13px; padding:6px 11px; border-radius:8px; cursor:pointer;
+    border:1px solid var(--line); background:var(--surface); transition:.12s}
+  .chip:hover{background:var(--surface-2)}
+  .chip.b{border-color:var(--pend); color:var(--pend-ink); background:var(--pend-soft)}
+
+  /* ---------- Nav ---------- */
+  .pager{display:flex; justify-content:space-between; gap:12px; margin-top:34px;
+    padding-top:20px; border-top:1px solid var(--line)}
+  .pager button{font:inherit; font-weight:600; font-size:14px; cursor:pointer; background:var(--surface);
+    border:1px solid var(--line); color:var(--ink); padding:11px 18px; border-radius:var(--r-sm); transition:.15s}
+  .pager button:hover:not([disabled]){background:var(--solid); color:#fff; border-color:var(--solid)}
+  .pager button[disabled]{opacity:.4; cursor:default}
+  .pager .nx{background:var(--accent); color:#fff; border-color:var(--accent)}
+  .pager .nx:hover{filter:brightness(1.07); background:var(--accent); color:#fff}
+
+  footer.foot{max-width:880px; margin:0 auto; padding:0 18px 40px; color:var(--muted); font-size:13px; text-align:center}
+
+  /* ---------- Глоссарий (kv) ---------- */
+  .kv{margin:0 0 12px; border:1px solid var(--line); border-radius:var(--r-sm); overflow:hidden; background:var(--surface)}
+  .kv > div{padding:11px 14px; border-bottom:1px solid var(--line)}
+  .kv > div:last-child{border-bottom:none}
+  .kv b{display:block; font-family:var(--disp); font-weight:600; font-size:14.5px; margin-bottom:2px}
+  .kv span{color:var(--muted); font-size:14px; line-height:1.5}
+
+  /* ---------- Правда / Ложь ---------- */
+  .tf-row{margin-bottom:14px}
+  .tf-btns{display:flex; gap:8px; margin-top:9px}
+  .tf-btns .opt{justify-content:center; font-weight:500}
+
+  /* ---------- Порядок шагов ---------- */
+  .ord-seq{display:flex; flex-direction:column; gap:7px; margin-bottom:12px}
+  .ord-empty{padding:14px; border:1px dashed var(--line); border-radius:var(--r-sm);
+    color:var(--muted); font-size:13.5px; text-align:center}
+  .ord-slot{display:flex; gap:11px; align-items:center; padding:11px 13px; border:1px solid var(--line);
+    border-radius:var(--r-sm); background:var(--surface-2); cursor:pointer; transition:.12s}
+  .ord-slot:hover{border-color:var(--box)}
+  .ord-slot .n{flex:0 0 auto; width:24px; height:24px; border-radius:7px; background:var(--solid); color:#fff;
+    font-family:var(--mono); font-size:12px; font-weight:600; display:flex; align-items:center; justify-content:center}
+  .ord-slot .tx{flex:1; font-size:14.5px}
+  .ord-slot .x{color:var(--muted); font-family:var(--mono); font-size:12px}
+  .ord-slot.ok{border-color:var(--pass); background:var(--pass-soft)}
+  .ord-slot.no{border-color:var(--fail); background:var(--fail-soft)}
+  .ord-pool{display:flex; flex-direction:column; gap:7px}
+  .ord-item{font:inherit; font-size:14.5px; text-align:left; cursor:pointer; padding:11px 13px;
+    border:1px solid var(--line); border-radius:var(--r-sm); background:var(--surface); color:var(--ink); transition:.12s}
+  .ord-item:hover:not([disabled]){border-color:var(--box); background:var(--surface-2)}
+  .ord-item[disabled]{opacity:.35; cursor:default}
+
+  @media (max-width:640px){
+    main{padding:22px 15px 80px}
+    h1.mt{font-size:25px}
+    .grid2{grid-template-columns:1fr}
+    .top-in{padding:11px 15px}
+    .run{min-width:130px}
+    .tabs-wrap{top:60px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important}
+  }
+  :focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="top-in">
+      <div class="brand">
+        <span class="mark">QA</span>
+        <span>QA Старт<small>основы тестирования + практика</small></span>
+      </div>
+      <div class="run">
+        <div class="run-head">
+          <span class="lbl">Тестов пройдено</span>
+          <span class="cnt"><b id="passN">0</b> / <span id="totN">0</span></span>
+        </div>
+        <div class="bar"><i id="barFill"></i></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="tabs-wrap"><nav class="tabs" id="tabs"></nav></div>
+
+  <main id="view"></main>
+
+  <footer class="foot">
+    Учебный тренажёр по основам QA · проходи модули по порядку, выполняй практику и закрепляй квизом.
+  </footer>
+
+<script>
+/* =========================================================
+   TELEGRAM MINI APP: тема + полноэкранный режим
+   ========================================================= */
+(function(){
+  var tg = window.Telegram && window.Telegram.WebApp;
+  if(!tg) return;                       // открыто как обычный сайт — работаем без Telegram
+  try{ tg.ready(); }catch(e){}
+  try{ tg.expand(); }catch(e){}
+  function applyTgTheme(){
+    try{ document.documentElement.setAttribute('data-theme', tg.colorScheme==='dark'?'dark':'light'); }catch(e){}
+    try{
+      var cs=getComputedStyle(document.documentElement);
+      var bg=cs.getPropertyValue('--bg').trim();
+      var hd=cs.getPropertyValue('--surface').trim();
+      if(bg && tg.setBackgroundColor) tg.setBackgroundColor(bg);
+      if(hd && tg.setHeaderColor) tg.setHeaderColor(hd);
+    }catch(e){}
+  }
+  applyTgTheme();
+  try{ tg.onEvent('themeChanged', applyTgTheme); }catch(e){}
+})();
+
+/* ---- Сохранение прогресса (работает на хостинге; в превью безопасно игнорируется) ---- */
+var STORE_KEY='qastart_progress_v1';
+function saveProgress(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state.done)); }catch(e){} }
+function loadProgress(){ try{ var s=localStorage.getItem(STORE_KEY); if(s){ var o=JSON.parse(s); if(o && typeof o==='object') state.done=o; } }catch(e){} }
+
+/* =========================================================
+   ДАННЫЕ КУРСА
+   ========================================================= */
+const MODULES = [
+
+/* ============================ ЧАСТЬ A · ЦИФРОВАЯ БАЗА ============================ */
+{
+  id:"computer", part:"A", num:"01", title:"Что такое компьютер",
+  lead:"Начинаем с самого нуля, без единого предположения о бэкграунде. Что такое компьютер, из чего он состоит и какие они бывают.",
+  theory:[
+    {t:"note", v:"<b>Это полный курс с нуля.</b> Сначала разберём компьютер, операционную систему и интернет — это фундамент. Потом перейдём к самому тестированию и инструментам. Проходи модули по порядку, выполняй практику, прогресс сохраняется."},
+    {t:"p", v:"<b>Компьютер</b> — это устройство, которое получает данные (<b>ввод</b>), обрабатывает их по заданной программе и выдаёт результат (<b>вывод</b>). Телефон, ноутбук и сервер в дата-центре — всё это компьютеры, просто разного размера и назначения."},
+    {t:"h", v:"Из чего состоит компьютер"},
+    {t:"kv", v:[
+      {k:"Процессор (CPU)", d:"«Мозг» компьютера: выполняет вычисления и команды. Чем он мощнее, тем быстрее всё работает."},
+      {k:"Оперативная память (RAM, ОЗУ)", d:"Быстрая рабочая память для программ, которые запущены прямо сейчас. Очищается при выключении."},
+      {k:"Накопитель (диск, SSD/HDD)", d:"Долговременное хранилище: файлы, программы, операционная система. Сохраняется после выключения."},
+      {k:"Устройства ввода", d:"Через них мы передаём данные компьютеру: клавиатура, мышь, сенсорный экран, микрофон."},
+      {k:"Устройства вывода", d:"Через них компьютер показывает результат: экран, динамики, принтер."}
+    ]},
+    {t:"note", v:"<b>Аналогия со столом.</b> Процессор — это ты, кто работает. Оперативная память — поверхность стола: что на неё поместилось, с тем и работаешь сейчас. Диск — шкаф, где всё хранится. Закрыл программу — убрали бумаги со стола; выключил компьютер — стол очистили полностью, но шкаф остался нетронутым."},
+    {t:"h", v:"Какие бывают компьютеры"},
+    {t:"ul", v:[
+      "<b>Десктоп (ПК) и ноутбук</b> — для повседневной работы одного человека.",
+      "<b>Сервер</b> — мощный компьютер, который работает круглосуточно и обслуживает других: хранит сайты, приложения, данные.",
+      "<b>Смартфон и планшет</b> — это тоже полноценные компьютеры, просто компактные и с сенсорным экраном."
+    ]},
+    {t:"note", v:"<b>Зачем это тестировщику.</b> Пользователь может открыть продукт на разном железе и экранах — и везде он должен работать корректно. Позже мы назовём это тестированием совместимости."}
+  ],
+  practice:{
+    type:"truefalse",
+    intro:"Правда или ложь? Проверь, как уложилась база.",
+    statements:[
+      {text:"Данные в оперативной памяти (ОЗУ) сохраняются после выключения компьютера.", t:false, why:"ОЗУ — временная рабочая память, она очищается при выключении. Долговременно данные хранит диск."},
+      {text:"Смартфон — это тоже компьютер.", t:true, why:"Да: у него есть процессор, память и накопитель, он принимает ввод и выдаёт вывод."},
+      {text:"Процессор (CPU) отвечает за выполнение вычислений и команд.", t:true, why:"Верно, это «мозг» компьютера."},
+      {text:"Чтобы открыть программу, она сначала загружается с диска в оперативную память.", t:true, why:"Именно так: с диска в ОЗУ, где процессор уже с ней работает."}
+    ]
+  },
+  quiz:[
+    {q:"Где данные хранятся даже после выключения?", o:["В оперативной памяти (ОЗУ)","На диске (SSD/HDD)","В процессоре","В мышке"], a:1, e:"Диск — долговременное хранилище; ОЗУ очищается при выключении."},
+    {q:"Что из этого — «мозг» компьютера, выполняющий команды?", o:["Диск","Экран","Процессор (CPU)","Клавиатура"], a:2, e:"CPU выполняет вычисления и команды."},
+    {q:"Клавиатура и мышь — это устройства…", o:["вывода","ввода","хранения","питания"], a:1, e:"Через них мы вводим данные в компьютер."}
+  ]
+},
+
+{
+  id:"os", part:"A", num:"02", title:"Программы и ОС",
+  lead:"Железо само по себе ничего не делает. Им управляют программы, а главная из них — операционная система.",
+  theory:[
+    {t:"kv", v:[
+      {k:"Железо (hardware)", d:"То, что можно потрогать: процессор, экран, диск, корпус."},
+      {k:"Программа (ПО, software)", d:"Набор инструкций, который говорит железу, что делать. Потрогать нельзя — это код."}
+    ]},
+    {t:"p", v:"<b>Операционная система (ОС)</b> — это главная программа, которая запускается первой и управляет всем: распределяет процессор и память между программами, работает с файлами, рисует интерфейс (окна, кнопки) и даёт программам доступ к железу."},
+    {t:"h", v:"Популярные операционные системы"},
+    {t:"ul", v:[
+      "На компьютерах: <b>Windows</b>, <b>macOS</b>, <b>Linux</b>.",
+      "На телефонах: <b>Android</b>, <b>iOS</b>."
+    ]},
+    {t:"p", v:"Обычные <b>приложения</b> работают поверх ОС: браузер, мессенджер, игра, Excel. Они как бы просят систему: «дай мне память», «сохрани этот файл», «покажи окно». ОС — посредник между приложением и железом."},
+    {t:"h", v:"Файлы и папки"},
+    {t:"kv", v:[
+      {k:"Файл", d:"Именованный набор данных: документ, фото, музыка, видео. У файла есть расширение (.jpg, .docx, .mp4), которое подсказывает его тип."},
+      {k:"Папка (директория)", d:"Контейнер для файлов и других папок — чтобы наводить порядок и находить нужное."}
+    ]},
+    {t:"note", v:"<b>Зачем это тестировщику.</b> Один и тот же продукт на Windows, Android и iOS может вести себя по-разному. Поэтому в описании бага всегда указывают ОС и её версию — иначе разработчик не воспроизведёт проблему."}
+  ],
+  practice:{
+    type:"classify",
+    intro:"Отнеси каждое к категории: железо, операционная система или приложение.",
+    options:["Железо","Операционная система","Приложение"],
+    items:[
+      {scn:"Процессор внутри ноутбука", a:"Железо"},
+      {scn:"Windows", a:"Операционная система"},
+      {scn:"Браузер Chrome", a:"Приложение"},
+      {scn:"Экран телефона", a:"Железо"},
+      {scn:"Android", a:"Операционная система"},
+      {scn:"Telegram", a:"Приложение"}
+    ]
+  },
+  quiz:[
+    {q:"Что такое операционная система?", o:["Любая игра","Деталь процессора","Главная программа, управляющая компьютером и другими программами","Сайт в интернете"], a:2, e:"ОС управляет ресурсами и даёт программам доступ к железу."},
+    {q:"Чем отличается железо от программы?", o:["Железо можно потрогать, программа — это инструкции","Ничем","Программу можно потрогать, а железо нет","Железо — это сайт"], a:0, e:"Hardware — физическое и осязаемое, software — это код-инструкции."},
+    {q:"Зачем в баг-репорте указывать ОС и версию?", o:["Для красоты","Потому что поведение может отличаться на разных ОС","Это запрещено правилами","Чтобы увеличить объём текста"], a:1, e:"Баг может проявляться только на конкретной ОС или её версии."}
+  ]
+},
+
+{
+  id:"web", part:"A", num:"03", title:"Интернет и веб",
+  lead:"Почти всё, что тестируют сегодня, работает через интернет. Разберём, что происходит, когда ты открываешь сайт.",
+  theory:[
+    {t:"kv", v:[
+      {k:"Сеть", d:"Несколько компьютеров, соединённых, чтобы обмениваться данными."},
+      {k:"Интернет", d:"Гигантская всемирная сеть, объединяющая миллионы сетей по всему миру."},
+      {k:"Сервер", d:"Компьютер, который хранит сайт или приложение и отдаёт его по запросу."},
+      {k:"Клиент", d:"Твоё устройство — браузер или приложение, которое запрашивает данные у сервера."}
+    ]},
+    {t:"p", v:"<b>Браузер</b> (Chrome, Safari, Firefox) — это программа для просмотра сайтов. Ты вводишь адрес, браузер отправляет запрос на сервер, сервер отвечает, а браузер показывает тебе страницу."},
+    {t:"kv", v:[
+      {k:"URL (адрес)", d:"Адрес страницы, например https://example.com/page. Префикс https означает защищённое (зашифрованное) соединение."},
+      {k:"Сайт", d:"Набор страниц, которые в основном показывают информацию."},
+      {k:"Веб-приложение", d:"Сайт, с которым ты активно взаимодействуешь: почта, банк, маркетплейс. Граница с обычным сайтом размыта."}
+    ]},
+    {t:"h", v:"Что происходит при открытии страницы (упрощённо)"},
+    {t:"ol", v:[
+      "Ты вводишь адрес и жмёшь Enter.",
+      "Браузер (клиент) отправляет запрос на сервер.",
+      "Сервер обрабатывает запрос, при необходимости обращается к базе данных.",
+      "Сервер отправляет ответ обратно.",
+      "Браузер получает ответ и рисует готовую страницу."
+    ]},
+    {t:"note", v:"<b>Это и есть архитектура «клиент-сервер».</b> Запомни её крепко — на ней построено почти всё тестирование веба и API, к которому мы придём дальше."}
+  ],
+  practice:{
+    type:"order",
+    intro:"Расставь шаги загрузки веб-страницы по порядку. Нажимай шаги по очереди — они встанут в список сверху.",
+    items:[
+      "Пользователь вводит адрес и жмёт Enter",
+      "Браузер отправляет запрос на сервер",
+      "Сервер обрабатывает запрос (может обратиться к базе данных)",
+      "Сервер отправляет ответ обратно",
+      "Браузер показывает готовую страницу"
+    ]
+  },
+  quiz:[
+    {q:"Что такое сервер?", o:["Твой браузер","Провод от роутера","Компьютер, который хранит и отдаёт сайт/приложение","Кнопка на сайте"], a:2, e:"Сервер обслуживает клиентов, отдавая данные по запросу."},
+    {q:"Кто в паре «клиент-сервер» отправляет запрос?", o:["Сервер","Клиент (браузер или приложение)","База данных","Провайдер"], a:1, e:"Клиент инициирует запрос, сервер на него отвечает."},
+    {q:"Что означает https в адресе сайта?", o:["Сайт на русском языке","Сайт сломан","Защищённое, зашифрованное соединение","Это онлайн-игра"], a:2, e:"https шифрует данные между клиентом и сервером."}
+  ]
+},
+
+{
+  id:"appstack", part:"A", num:"04", title:"Из чего состоит приложение",
+  lead:"Чтобы находить баги, нужно понимать устройство приложения изнутри: что видит пользователь, что считает сервер и где лежат данные.",
+  theory:[
+    {t:"kv", v:[
+      {k:"Frontend (фронтенд)", d:"То, что видит и трогает пользователь: кнопки, поля, экраны. Работает в браузере или на устройстве."},
+      {k:"Backend (бэкенд)", d:"Логика на сервере: проверяет данные, считает, решает, что можно делать. Пользователь его не видит."},
+      {k:"База данных (БД)", d:"Где хранятся данные: пользователи, заказы, товары, сообщения."},
+      {k:"API", d:"«Посредник», через который фронтенд и бэкенд обмениваются данными."}
+    ]},
+    {t:"note", v:"<b>Аналогия с рестораном.</b> Зал и меню — это frontend. Кухня, где готовят, — backend. Склад продуктов — база данных. Официант, который носит заказы между залом и кухней, — это API."},
+    {t:"p", v:"<b>Пример по шагам.</b> Ты нажимаешь «Купить» (frontend) → запрос уходит через API на сервер (backend) → сервер проверяет наличие товара и оплату, записывает заказ в базу данных → возвращает ответ → frontend показывает «Заказ оформлен»."},
+    {t:"h", v:"Почему это важно тестировщику"},
+    {t:"ul", v:[
+      "Баг может быть на любом уровне: кнопка не нажимается (frontend), сумма считается неверно (backend), заказ не сохранился (база данных).",
+      "Понимая слои, ты точнее опишешь проблему и быстрее поможешь найти её причину."
+    ]}
+  ],
+  practice:{
+    type:"classify",
+    intro:"На каком уровне находится каждая проблема? Frontend, Backend или База данных.",
+    options:["Frontend","Backend","База данных"],
+    items:[
+      {scn:"Кнопка «Купить» вообще не реагирует на нажатие", a:"Frontend"},
+      {scn:"Сервер неверно считает итоговую сумму заказа", a:"Backend"},
+      {scn:"Оформленный заказ не сохранился и пропал", a:"База данных"},
+      {scn:"Текст на экране наезжает на картинку", a:"Frontend"},
+      {scn:"Логика «хватает ли товара на складе» работает неправильно", a:"Backend"}
+    ]
+  },
+  quiz:[
+    {q:"Что такое frontend?", o:["Логика на сервере","Хранилище данных","То, что видит и трогает пользователь","Интернет-провайдер"], a:2, e:"Frontend — видимая часть, интерфейс."},
+    {q:"Где хранятся данные приложения (пользователи, заказы)?", o:["Во frontend","В базе данных","В мышке","В адресе сайта"], a:1, e:"Это задача базы данных."},
+    {q:"Зачем нужен API?", o:["Чтобы рисовать кнопки","Чтобы выключать компьютер","Чтобы frontend и backend обменивались данными","Это разновидность мебели"], a:2, e:"API — канал общения между частями системы."}
+  ]
+},
+
+/* ============================ ЧАСТЬ B · ВВЕДЕНИЕ В ТЕСТИРОВАНИЕ ============================ */
+{
+  id:"qa", part:"B", num:"05", title:"Что такое QA и тестирование",
+  lead:"База есть — переходим к сути. Что такое качество, чем отличаются QA, QC и тестирование, и кто этим занимается.",
+  theory:[
+    {t:"p", v:"<b>Качество</b> — это насколько продукт делает то, что нужно пользователю: правильно, удобно и без ошибок."},
+    {t:"cards", v:[
+      {p:"QA", pc:"accent", h:"Обеспечение качества", d:"Процессы и стандарты, чтобы дефекты не появлялись. Смотрит на весь процесс разработки."},
+      {p:"QC", pc:"pend", h:"Контроль качества", d:"Проверка готового результата на соответствие требованиям."},
+      {p:"Testing", pc:"pass", h:"Тестирование", d:"Конкретные проверки продукта, чтобы найти расхождения с ожиданиями."}
+    ]},
+    {t:"note", v:"<b>Аналогия с кухней:</b> QA — настроить рецепт и процессы на кухне; QC — проверить готовое блюдо перед подачей; тестирование — попробовать блюдо на вкус."},
+    {t:"h", v:"Чем занимается тестировщик"},
+    {t:"ul", v:[
+      "изучает требования: что продукт должен делать;",
+      "придумывает проверки и выполняет их;",
+      "находит расхождения (баги) и подробно их описывает;",
+      "проверяет, что исправления действительно работают;",
+      "помогает команде выпускать качественный продукт."
+    ]},
+    {t:"h", v:"Кто работает в команде разработки"},
+    {t:"kv", v:[
+      {k:"Разработчик (Developer)", d:"Пишет код продукта."},
+      {k:"Тестировщик (QA)", d:"Проверяет качество и находит проблемы."},
+      {k:"Менеджер (PM)", d:"Решает, что и когда делать, расставляет приоритеты."},
+      {k:"Дизайнер", d:"Проектирует, как продукт выглядит и ощущается."},
+      {k:"Аналитик", d:"Собирает и описывает требования."}
+    ]}
+  ],
+  practice:{
+    type:"classify",
+    intro:"Это относится к QA, QC или к тестированию?",
+    options:["QA","QC","Тестирование"],
+    items:[
+      {scn:"Настроить процессы в команде, чтобы дефектов появлялось меньше", a:"QA"},
+      {scn:"Проверить готовую сборку целиком на соответствие требованиям", a:"QC"},
+      {scn:"Пройти конкретный сценарий входа и поискать ошибки", a:"Тестирование"},
+      {scn:"Ввести правило: код не принимаем без код-ревью", a:"QA"}
+    ]
+  },
+  quiz:[
+    {q:"Чем QA отличается от тестирования?", o:["Это одно и то же","QA — про процессы и предотвращение дефектов, тестирование — конкретные проверки","Тестирование всегда шире QA","QA занимается написанием кода"], a:1, e:"QA охватывает весь процесс и работает на предотвращение, тестирование — это конкретные проверки."},
+    {q:"Кто в команде пишет код продукта?", o:["Тестировщик","Дизайнер","Разработчик","Аналитик"], a:2, e:"Код пишет разработчик, тестировщик проверяет результат."},
+    {q:"Главная цель тестировщика —", o:["сломать продукт ради забавы","помочь выпустить качественный продукт, находя проблемы заранее","писать документацию ради объёма","полностью заменить разработчика"], a:1, e:"Тестировщик помогает команде сделать продукт лучше."}
+  ]
+},
+
+{
+  id:"principles", part:"B", num:"06", title:"Принципы и мышление",
+  lead:"Хорошего тестировщика отличает не количество кликов, а образ мышления. Плюс 7 классических принципов.",
+  theory:[
+    {t:"h", v:"7 принципов тестирования"},
+    {t:"ol", v:[
+      "<b>Тестирование показывает наличие дефектов</b>, но не доказывает их отсутствие.",
+      "<b>Исчерпывающее тестирование невозможно</b> — проверить все комбинации ввода нельзя, нужно расставлять приоритеты.",
+      "<b>Раннее тестирование</b> экономит деньги: баг с этапа требований чинить дешевле, чем в готовом продукте.",
+      "<b>Кластеризация дефектов</b> — около 80% багов сосредоточены примерно в 20% модулей (принцип Парето).",
+      "<b>Парадокс пестицида</b> — одни и те же тесты со временем перестают находить новое; тесты надо обновлять.",
+      "<b>Тестирование зависит от контекста</b> — банковское приложение и игру проверяют по-разному.",
+      "<b>Заблуждение об отсутствии ошибок</b> — продукт без багов бесполезен, если он не нужен пользователю."
+    ]},
+    {t:"h", v:"Мышление тестировщика"},
+    {t:"ul", v:[
+      "<b>«А что, если…?»</b> — постоянно спрашивать: что будет при пустом поле, при огромном числе, при двойном нажатии, при плохом интернете.",
+      "<b>Внимание к деталям</b> — замечать мелкие несоответствия, которые остальные пропускают.",
+      "<b>Не доверять, а проверять</b> — даже «очевидное» проверять руками.",
+      "<b>Думать как пользователь</b> — и как новичок, и как тот, кто ошибается или спешит."
+    ]},
+    {t:"h", v:"Что такое требования"},
+    {t:"p", v:"<b>Требования</b> — это описание того, что продукт должен делать. Тестировщик сверяет продукт с требованиями. Если требование непонятное или противоречивое — это тоже ценная находка: лучше поймать проблему ещё до написания кода."},
+    {t:"note", v:"<b>Пример мышления.</b> Видишь поле «Возраст». Сразу думаешь: а что при 0? при -5? при 999? при буквах? при пустом значении? Это и есть тест-дизайн, к которому мы перейдём в Части C."}
+  ],
+  practice:{
+    type:"classify",
+    intro:"Какой принцип тестирования иллюстрирует каждая ситуация?",
+    options:["Раннее тестирование","Парадокс пестицида","Исчерпывающее тестирование невозможно","Заблуждение об отсутствии ошибок","Кластеризация дефектов"],
+    items:[
+      {scn:"Одни и те же автотесты со временем перестают находить новые баги.", a:"Парадокс пестицида"},
+      {scn:"Большинство дефектов оказались в одном модуле оплаты.", a:"Кластеризация дефектов"},
+      {scn:"Все найденные баги починили, но продукт всё равно не нужен людям.", a:"Заблуждение об отсутствии ошибок"},
+      {scn:"Проверить все возможные комбинации ввода в форме невозможно.", a:"Исчерпывающее тестирование невозможно"},
+      {scn:"Ошибку нашли на этапе требований и исправили почти бесплатно.", a:"Раннее тестирование"}
+    ]
+  },
+  quiz:[
+    {q:"«Тестирование показывает наличие дефектов, но не их отсутствие» означает:", o:["после тестов багов точно нет","даже если баги не нашли, это не доказывает, что их нет","тестировать бессмысленно","баги создаёт сам тестировщик"], a:1, e:"Отсутствие найденных багов не гарантирует, что их нет вовсе."},
+    {q:"Что такое требования?", o:["список найденных багов","описание того, что продукт должен делать","имя сервера","способ оплаты"], a:1, e:"С требованиями тестировщик сверяет поведение продукта."},
+    {q:"Проявление хорошего мышления тестировщика —", o:["проверять только то, что просили буквально","спрашивать «а что, если…» и проверять крайние случаи","доверять, что всё и так работает","не задавать лишних вопросов"], a:1, e:"Любопытство и проверка крайних случаев — основа ремесла."}
+  ]
+},
+
+{
+  id:"sdlc", part:"B", num:"07", title:"Как создаётся ПО",
+  lead:"Где именно в разработке живёт тестирование и почему чем раньше подключиться — тем лучше.",
+  theory:[
+    {t:"p", v:"<b>SDLC (Software Development Life Cycle)</b> — жизненный цикл разработки, то есть путь продукта от идеи до поддержки."},
+    {t:"ol", v:[
+      "<b>Анализ требований</b> — что нужно сделать.",
+      "<b>Проектирование</b> — как это будет устроено.",
+      "<b>Разработка</b> — пишут код.",
+      "<b>Тестирование</b> — проверяют качество.",
+      "<b>Внедрение</b> — выкатывают пользователям.",
+      "<b>Поддержка</b> — исправляют и улучшают."
+    ]},
+    {t:"h", v:"Модели разработки"},
+    {t:"cards", v:[
+      {p:"Waterfall", pc:"pend", h:"Водопад", d:"Этапы строго друг за другом. Просто, но негибко при изменениях."},
+      {p:"V-model", pc:"accent", h:"V-образная", d:"Каждому этапу разработки соответствует свой уровень тестирования."},
+      {p:"Agile", pc:"pass", h:"Гибкая / Scrum", d:"Короткие итерации (спринты), тестирование идёт постоянно."}
+    ]},
+    {t:"h", v:"Немного про Agile/Scrum (часто на работе)"},
+    {t:"kv", v:[
+      {k:"Спринт", d:"Короткий отрезок работы (1–2 недели), в конце которого готов очередной кусок продукта."},
+      {k:"Бэклог", d:"Список задач, отсортированный по важности."},
+      {k:"Дейли (стендап)", d:"Короткая ежедневная встреча: что сделал, что буду делать, что мешает."}
+    ]},
+    {t:"h", v:"STLC — жизненный цикл тестирования"},
+    {t:"ol", v:[
+      "<b>Анализ требований</b> — что и зачем тестируем.",
+      "<b>Планирование</b> — стратегия, сроки, ресурсы, риски.",
+      "<b>Дизайн тестов</b> — пишем тест-кейсы и чек-листы.",
+      "<b>Настройка окружения</b> — готовим стенд и тестовые данные.",
+      "<b>Выполнение тестов</b> — прогоняем проверки, заводим баги.",
+      "<b>Завершение</b> — отчёт о результатах и выводы."
+    ]},
+    {t:"note", v:"<b>Главная идея:</b> чем раньше тестировщик подключается (вплоть до этапа требований), тем дешевле и спокойнее проходит проект."}
+  ],
+  practice:{
+    type:"order",
+    intro:"Расставь этапы тестирования (STLC) в правильном порядке.",
+    items:[
+      "Анализ требований — что и зачем тестируем",
+      "Планирование — сроки, ресурсы, риски",
+      "Дизайн тестов — пишем тест-кейсы и чек-листы",
+      "Настройка окружения — стенд и тестовые данные",
+      "Выполнение тестов — прогон и заведение багов",
+      "Завершение — отчёт и выводы"
+    ]
+  },
+  quiz:[
+    {q:"Что такое спринт в Agile?", o:["вид бага","короткий отрезок работы с готовым результатом в конце","название сервера","документ с требованиями"], a:1, e:"Спринт — короткая итерация, обычно 1–2 недели."},
+    {q:"Чем SDLC отличается от STLC?", o:["ничем","SDLC — весь цикл создания ПО, STLC — цикл именно тестирования","STLC всегда шире SDLC","SDLC только про дизайн"], a:1, e:"SDLC описывает разработку целиком, STLC — шаги внутри тестирования."},
+    {q:"Почему выгодно тестировать как можно раньше?", o:["так просто принято","ранние баги чинить дешевле и быстрее","чтобы дольше работать над проектом","это вообще не выгодно"], a:1, e:"Стоимость исправления растёт по мере продвижения к проду."}
+  ]
+},
+
+{
+  id:"types", part:"B", num:"08", title:"Виды тестирования",
+  lead:"Карта видов тестирования: по доступу к коду, по уровням, по цели. И ключевая тройка: smoke, sanity, regression.",
+  theory:[
+    {t:"h", v:"По знанию кода"},
+    {t:"cards", v:[
+      {p:"Black box", pc:"accent", h:"Чёрный ящик", d:"Код не виден, проверяем через интерфейс по требованиям."},
+      {p:"White box", pc:"pend", h:"Белый ящик", d:"Тестируем, зная внутреннюю логику и код."},
+      {p:"Gray box", pc:"pass", h:"Серый ящик", d:"Частичное знание устройства системы."}
+    ]},
+    {t:"h", v:"По уровням"},
+    {t:"ul", v:[
+      "<b>Модульное (unit)</b> — проверка отдельной функции, обычно делают разработчики.",
+      "<b>Интеграционное</b> — как модули работают вместе.",
+      "<b>Системное</b> — продукт целиком по требованиям.",
+      "<b>Приёмочное (acceptance)</b> — готов ли продукт для пользователя или заказчика."
+    ]},
+    {t:"h", v:"По цели"},
+    {t:"ul", v:[
+      "<b>Функциональное</b> — что система делает (логин работает, заказ оформляется).",
+      "<b>Нефункциональное</b> — как она это делает: скорость, нагрузка, безопасность, удобство, совместимость."
+    ]},
+    {t:"h", v:"Другие важные пары"},
+    {t:"kv", v:[
+      {k:"Мануальное / Автоматизированное", d:"Руками или с помощью кода-автотестов, который сам прогоняет проверки."},
+      {k:"Статическое / Динамическое", d:"Без запуска (читаем код, требования) или с запуском продукта."},
+      {k:"Ре-тест / Регресс", d:"Ре-тест — перепроверка конкретного исправленного бага. Регресс — проверка, что ничего соседнего не сломалось."}
+    ]},
+    {t:"h", v:"Ключевая тройка"},
+    {t:"table", head:["Вид","Когда","Суть"], rows:[
+      ["Smoke","После новой сборки","Основные функции вообще работают? Есть ли «дым»?"],
+      ["Sanity","После точечного фикса","Проверяем именно исправленное место."],
+      ["Regression","После изменений","Не сломалось ли то, что раньше работало."]
+    ]},
+    {t:"note", v:"<b>Позитивное</b> тестирование — корректные данные, ожидаем успех. <b>Негативное</b> — намеренно «ломаем»: пустые поля, буквы вместо цифр, спецсимволы."}
+  ],
+  practice:{
+    type:"classify",
+    intro:"Какой вид тестирования описан в каждом случае?",
+    options:["Smoke","Sanity","Regression","Black box","Нефункциональное"],
+    items:[
+      {scn:"Быстро проверяем, что после сборки основные функции в принципе запускаются.", a:"Smoke"},
+      {scn:"После изменений проверяем, что старый функционал не сломался.", a:"Regression"},
+      {scn:"Точечно проверяем только что исправленный баг в корзине.", a:"Sanity"},
+      {scn:"Тестировщик не видит код и проверяет всё через интерфейс.", a:"Black box"},
+      {scn:"Замеряем время загрузки страницы под нагрузкой в 1000 пользователей.", a:"Нефункциональное"}
+    ]
+  },
+  quiz:[
+    {q:"Smoke-тестирование — это…", o:["глубокая проверка всех деталей","быстрая проверка, что основной функционал работает","тест безопасности","проверка кода построчно"], a:1, e:"Smoke — поверхностная проверка ключевых функций после сборки."},
+    {q:"Чем regression отличается от sanity?", o:["это синонимы","regression — широкая проверка, что ничего не сломалось; sanity — узкая проверка конкретного фикса","sanity всегда глубже regression","regression делают только разработчики"], a:1, e:"Regression — широко, sanity — точечно по исправлению."},
+    {q:"Что такое негативное тестирование?", o:["проверка только корректных данных","намеренная подача неверных данных, чтобы проверить реакцию","тестирование с плохим настроением","удаление продукта"], a:1, e:"Негативные тесты проверяют поведение на некорректном вводе."}
+  ]
+},
+
+/* ============================ ЧАСТЬ C · ПРАКТИКА ТЕСТИРОВЩИКА ============================ */
+{
+  id:"design", part:"C", num:"09", title:"Техники тест-дизайна",
+  lead:"Как проверить много, но тестами по делу. Классы эквивалентности и граничные значения — твои главные инструменты.",
+  theory:[
+    {t:"p", v:"<b>Тест-дизайн</b> — методики, которые помогают покрыть как можно больше при минимуме тестов."},
+    {t:"cards", v:[
+      {p:"EP", pc:"accent", h:"Классы эквивалентности", d:"Делим данные на группы, где система ведёт себя одинаково. Берём по одному значению из каждой группы."},
+      {p:"BVA", pc:"pend", h:"Граничные значения", d:"Баги чаще всего прячутся на границах. Проверяем значения у краёв диапазона."},
+      {p:"DT", pc:"pass", h:"Таблица решений", d:"Для логики с несколькими условиями: перебираем комбинации в таблице."},
+      {p:"EG", pc:"accent", h:"Предугадывание ошибок", d:"Опыт подсказывает «слабые места»: пустые поля, нули, очень длинный текст."}
+    ]},
+    {t:"note", v:"<b>Пример.</b> Поле «возраст: от 18 до 65». Классы эквивалентности: «меньше 18» (невалидно), «18–65» (валидно), «больше 65» (невалидно). Границы для проверки: 17, 18, 19 и 64, 65, 66."},
+    {t:"h", v:"Практика 1 · граничные значения"},
+    {t:"p", v:"Поле принимает возраст <b>от 18 до 65</b> включительно. Введи число и посмотри, в какой класс оно попадает. Граница — самое интересное место для бага."}
+  ],
+  practice:{
+    type:"boundary",
+    min:18, max:65, label:"Возраст",
+    bounds:[17,18,19,64,65,66],
+    second:{
+      type:"pickvalues",
+      intro:"Практика 2. Поле «Пароль»: от 8 до 16 символов. Отметь все валидные значения (которые система должна принять).",
+      candidates:[
+        {v:"1234567 (7 символов)", ok:false, why:"7 символов — короче минимума 8."},
+        {v:"12345678 (8 символов)", ok:true, why:"Ровно 8 — нижняя граница, валидно."},
+        {v:"qwerty12345 (11 символов)", ok:true, why:"В диапазоне 8–16, валидно."},
+        {v:"abcdefgh12345678 (16 символов)", ok:true, why:"Ровно 16 — верхняя граница, валидно."},
+        {v:"abcdefgh123456789 (17 символов)", ok:false, why:"17 символов — длиннее максимума 16."},
+        {v:"пусто (0 символов)", ok:false, why:"Пустое поле — невалидно."}
+      ]
+    }
+  },
+  quiz:[
+    {q:"Зачем нужны граничные значения?", o:["чтобы тестов было больше","потому что баги чаще всего на краях диапазона","это требование заказчика","чтобы не писать тест-кейсы"], a:1, e:"На границах ошибки в условиях (> вместо >=) особенно часты."},
+    {q:"Поле принимает 1–100. Классы эквивалентности — это…", o:["1, 50, 100","«меньше 1», «1–100», «больше 100»","только число 50","все числа подряд"], a:1, e:"Делим на группы с одинаковым поведением: ниже, валидно, выше."},
+    {q:"«Предугадывание ошибок» опирается на…", o:["случайность","опыт и типичные слабые места (нули, пустые поля, длинный текст)","мнение пользователя","цвет кнопки"], a:1, e:"Это техника на основе опыта тестировщика."}
+  ]
+},
+
+{
+  id:"docs", part:"C", num:"10", title:"Тестовая документация",
+  lead:"Чем оформляет работу тестировщик: чек-лист, тест-кейс, тест-план. Здесь же напишешь свой первый тест-кейс.",
+  theory:[
+    {t:"cards", v:[
+      {p:"Чек-лист", pc:"accent", h:"Список проверок", d:"Короткий перечень «что проверить», без подробных шагов."},
+      {p:"Тест-кейс", pc:"pend", h:"Подробный сценарий", d:"Шаги, данные и ожидаемый результат конкретной проверки."},
+      {p:"Тест-план", pc:"pass", h:"Документ стратегии", d:"Что, как, когда и кто тестирует, какие риски и критерии."},
+      {p:"Баг-репорт", pc:"accent", h:"Отчёт о дефекте", d:"Описание найденной проблемы, чтобы её воспроизвели и починили."}
+    ]},
+    {t:"h", v:"Структура тест-кейса"},
+    {t:"kv", v:[
+      {k:"ID и заголовок", d:"Короткое понятное название проверки."},
+      {k:"Предусловия", d:"Что должно быть готово до начала."},
+      {k:"Шаги", d:"Что делаем по порядку."},
+      {k:"Ожидаемый результат", d:"Что должно произойти."},
+      {k:"Фактический результат и статус", d:"Pass / Fail, заполняют при прогоне."}
+    ]},
+    {t:"h", v:"Чем тест-кейс отличается от чек-листа"},
+    {t:"p", v:"Чек-лист отвечает на вопрос «<b>что</b> проверить» (например: «вход с верным паролем», «вход с пустым полем»). Тест-кейс отвечает «<b>как именно</b> проверить и какой результат ожидать» — с конкретными шагами и данными."},
+    {t:"note", v:"<b>Правило хорошего тест-кейса:</b> по нему сможет пройти даже новичок, не задавая вопросов. Чёткие шаги, конкретные данные, измеримый результат."}
+  ],
+  practice:{
+    type:"builder",
+    intro:"Напиши тест-кейс для проверки кнопки «Войти» при <b>верных</b> логине и пароле. Заполни поля, затем сравни с примером.",
+    fields:[
+      {k:"Заголовок", hint:"короткое название проверки"},
+      {k:"Предусловия", hint:"что готово до начала"},
+      {k:"Шаги", hint:"по порядку, по пунктам"},
+      {k:"Ожидаемый результат", hint:"что должно произойти"}
+    ],
+    sample:[
+      {b:"Заголовок", v:"Успешный вход с корректными учётными данными"},
+      {b:"Предусловия", v:"Открыта страница входа; существует зарегистрированный пользователь с известными логином и паролем"},
+      {b:"Шаги", v:"1. Ввести корректный логин. 2. Ввести корректный пароль. 3. Нажать кнопку «Войти»."},
+      {b:"Ожидаемый результат", v:"Пользователь авторизован и перенаправлен в личный кабинет; отображается его профиль"}
+    ]
+  },
+  quiz:[
+    {q:"Чем чек-лист отличается от тест-кейса?", o:["ничем","чек-лист — короткий список проверок, тест-кейс — подробные шаги и ожидаемый результат","тест-кейс всегда короче","чек-лист пишут только разработчики"], a:1, e:"Чек-лист — «что», тест-кейс — «как именно и какой результат»."},
+    {q:"Что обязательно есть в хорошем тест-кейсе?", o:["только заголовок","шаги и ожидаемый результат","имя разработчика","цвет кнопки"], a:1, e:"Без шагов и ожидаемого результата проверку не повторить."},
+    {q:"Что описывает тест-план?", o:["один конкретный баг","стратегию тестирования: что, как, когда, кто и риски","цвет интерфейса","список сотрудников столовой"], a:1, e:"Тест-план — документ верхнего уровня про организацию тестирования."}
+  ]
+},
+
+{
+  id:"bugs", part:"C", num:"11", title:"Баги, Severity и Priority",
+  lead:"Как описать дефект так, чтобы его починили, и две шкалы, которые путают новички: серьёзность и срочность.",
+  theory:[
+    {t:"h", v:"Структура баг-репорта"},
+    {t:"kv", v:[
+      {k:"Заголовок", d:"Суть проблемы одной строкой."},
+      {k:"Шаги воспроизведения", d:"Как повторить баг по пунктам."},
+      {k:"Ожидаемый результат", d:"Что должно было произойти."},
+      {k:"Фактический результат", d:"Что произошло на самом деле."},
+      {k:"Окружение и вложения", d:"ОС, браузер, версия + скриншоты или логи."}
+    ]},
+    {t:"grid", v:[
+      {p:"Severity", pc:"fail", h:"Серьёзность (техническая)", d:"Насколько баг ломает функциональность. Обычно ставит тестировщик."},
+      {p:"Priority", pc:"accent", h:"Приоритет (срочность)", d:"Как быстро нужно чинить с точки зрения бизнеса. Часто ставит менеджер."}
+    ]},
+    {t:"h", v:"Уровни Severity"},
+    {t:"ul", v:[
+      "<b>Blocker</b> — работать с системой невозможно (не запускается).",
+      "<b>Critical</b> — отказала ключевая функция (не проходит оплата).",
+      "<b>Major</b> — крупная функция работает не так.",
+      "<b>Minor</b> — мелкая проблема, не мешает основному.",
+      "<b>Trivial</b> — косметика (опечатка, отступ)."
+    ]},
+    {t:"h", v:"Уровни Priority"},
+    {t:"ul", v:[
+      "<b>High</b> — чинить в первую очередь.",
+      "<b>Medium</b> — в плановом порядке.",
+      "<b>Low</b> — можно отложить."
+    ]},
+    {t:"note", v:"<b>Severity и Priority не всегда совпадают.</b> Опечатка в названии компании на главной — Severity низкий (ничего не сломано), но Priority высокий (видно всем, бьёт по репутации)."},
+    {t:"h", v:"Жизненный цикл бага"},
+    {t:"code", v:"New → Assigned → Open → Fixed → Retest →\n   ├─ Closed        (починили и проверили)\n   └─ Reopened      (баг вернулся)\n\nДругие статусы: Rejected, Deferred, Duplicate"}
+  ],
+  practice:{
+    type:"sevpri",
+    intro:"Для каждой ситуации выбери Severity и Priority. Подумай отдельно: «насколько сломано» и «насколько срочно».",
+    sevs:["Blocker","Critical","Major","Minor","Trivial"],
+    pris:["High","Medium","Low"],
+    items:[
+      {scn:"Приложение вообще не запускается ни у кого.", sev:"Blocker", pri:"High", why:"Работать невозможно — максимальная серьёзность и срочность."},
+      {scn:"У 30% пользователей не проходит онлайн-оплата.", sev:"Critical", pri:"High", why:"Отказала ключевая функция и страдает много людей — критично и срочно."},
+      {scn:"Название компании на главной написано с ошибкой.", sev:"Trivial", pri:"High", why:"Технически ничего не сломано (Trivial), но видно всем — чинить срочно (High)."},
+      {scn:"Опечатка в тексте на странице, которую почти никто не открывает.", sev:"Trivial", pri:"Low", why:"Косметика в редко используемом месте — можно отложить."}
+    ]
+  },
+  quiz:[
+    {q:"В чём разница Severity и Priority?", o:["это одно и то же","Severity — техническая серьёзность, Priority — срочность для бизнеса","Priority всегда ставит тестировщик","Severity важнее в любом случае"], a:1, e:"Severity — про влияние на функциональность, Priority — про срочность."},
+    {q:"Опечатка в логотипе на главной — уместная комбинация:", o:["Severity Blocker, Priority Low","Severity Trivial, Priority High","Severity Critical, Priority Low","Severity Major, Priority Low"], a:1, e:"Ничего не сломано (Trivial), но на виду у всех (High)."},
+    {q:"Что обязательно в баг-репорте, чтобы его воспроизвели?", o:["только скриншот","шаги воспроизведения + ожидаемый и фактический результат","имя тестировщика","название браузера и больше ничего"], a:1, e:"Без шагов и пары ожидаемый/фактический баг трудно понять."}
+  ]
+},
+
+{
+  id:"api", part:"C", num:"12", title:"Клиент-сервер и API",
+  lead:"Что происходит под капотом, когда ты жмёшь кнопку. HTTP-запросы, методы и статус-коды — обязательная база.",
+  theory:[
+    {t:"p", v:"<b>Клиент</b> (браузер, приложение) отправляет <b>запрос</b> на <b>сервер</b>, сервер обрабатывает его и присылает <b>ответ</b>. Общаются они по протоколу <b>HTTP/HTTPS</b> (HTTPS — это HTTP с шифрованием)."},
+    {t:"h", v:"HTTP-методы"},
+    {t:"table", head:["Метод","Действие"], rows:[
+      ["GET","Получить данные"],
+      ["POST","Создать новое"],
+      ["PUT / PATCH","Обновить (полностью / частично)"],
+      ["DELETE","Удалить"]
+    ]},
+    {t:"h", v:"Статус-коды ответа"},
+    {t:"ul", v:[
+      "<b>2xx</b> — успех (200 OK, 201 Created).",
+      "<b>3xx</b> — перенаправление (301 Moved Permanently).",
+      "<b>4xx</b> — ошибка на стороне клиента (400, 401, 403, 404).",
+      "<b>5xx</b> — ошибка на стороне сервера (500, 503)."
+    ]},
+    {t:"h", v:"Что внутри запроса и ответа"},
+    {t:"kv", v:[
+      {k:"Заголовки (headers)", d:"Служебная информация: формат данных, авторизация, тип содержимого."},
+      {k:"Тело (body)", d:"Сами данные, обычно в формате JSON."},
+      {k:"Cookie / сессия", d:"Как сервер «помнит», что ты вошёл в аккаунт между запросами."}
+    ]},
+    {t:"note", v:"<b>API</b> — это «окошко», через которое программы обмениваются данными, чаще всего в формате <b>JSON</b>. Тестируют API инструментом <b>Postman</b>: отправляют запрос и проверяют статус-код и тело ответа."},
+    {t:"code", v:"GET /api/users/7        →  200 OK   { \"id\": 7, \"name\": \"Ali\" }\nGET /api/users/9999     →  404 Not Found\nPOST /api/login (неверный пароль) → 401 Unauthorized"}
+  ],
+  practice:{
+    type:"match",
+    intro:"Сопоставь HTTP-код с его значением. Выбери правильный вариант для каждого кода.",
+    pairs:[
+      {code:"200", meaning:"OK — успех"},
+      {code:"201", meaning:"Created — создано"},
+      {code:"301", meaning:"Moved — перенаправление"},
+      {code:"400", meaning:"Bad Request — ошибка в запросе"},
+      {code:"401", meaning:"Unauthorized — нужна авторизация"},
+      {code:"403", meaning:"Forbidden — доступ запрещён"},
+      {code:"404", meaning:"Not Found — не найдено"},
+      {code:"500", meaning:"Internal Server Error — ошибка сервера"}
+    ]
+  },
+  quiz:[
+    {q:"Что означает код 404?", o:["успех","страница или ресурс не найдены","ошибка сервера","нужна авторизация"], a:1, e:"404 Not Found — клиент запросил то, чего на сервере нет."},
+    {q:"Группа кодов 5xx — это…", o:["успех","ошибки клиента","ошибки сервера","перенаправления"], a:2, e:"5xx: запрос корректный, но сервер не смог его обработать."},
+    {q:"Каким методом обычно создают новую запись?", o:["GET","POST","DELETE","HEAD"], a:1, e:"POST используется для создания новых ресурсов."}
+  ]
+},
+
+/* ============================ ЧАСТЬ D · ИНСТРУМЕНТЫ И РАЗВИТИЕ ============================ */
+{
+  id:"tools", part:"D", num:"13", title:"Инструменты тестировщика",
+  lead:"Инструменты, которые встречаются на работе каждый день, и зачем тестировщику базовый SQL и DevTools.",
+  theory:[
+    {t:"cards", v:[
+      {p:"Jira", pc:"accent", h:"Баг-трекер", d:"Заводить, назначать и отслеживать баги и задачи."},
+      {p:"TestRail", pc:"pend", h:"Тест-менеджмент", d:"Хранить тест-кейсы и фиксировать результаты прогонов."},
+      {p:"Postman", pc:"pass", h:"API", d:"Отправлять запросы и проверять ответы API."},
+      {p:"DevTools", pc:"accent", h:"Браузер", d:"Network, Console, Elements — смотреть запросы и ошибки."},
+      {p:"SQL", pc:"pend", h:"База данных", d:"Проверять запросом, что данные действительно сохранились."},
+      {p:"Git", pc:"pass", h:"Версии кода", d:"Базово понимать, как команда хранит и обновляет код."}
+    ]},
+    {t:"h", v:"DevTools — встроены в любой браузер (F12)"},
+    {t:"kv", v:[
+      {k:"Network", d:"Все запросы страницы: какой ушёл, какой код вернулся, что в ответе."},
+      {k:"Console", d:"Ошибки и сообщения от кода страницы."},
+      {k:"Elements", d:"HTML-структура страницы — что из чего состоит."}
+    ]},
+    {t:"h", v:"Базовый SQL для тестировщика"},
+    {t:"p", v:"SQL — язык запросов к базе данных. Тестировщику он нужен, чтобы проверить данные напрямую, например, действительно ли сохранился заказ."},
+    {t:"code", v:"SELECT * FROM orders WHERE user_id = 7;\n-- показать все заказы пользователя №7\n\nSELECT count(*) FROM users;\n-- сколько всего пользователей"},
+    {t:"note", v:"<b>Автоматизация (обзор).</b> Когда проверок много, их автоматизируют кодом: популярны Selenium, Playwright, Cypress. Это следующий шаг после уверенного ручного тестирования."}
+  ],
+  practice:{
+    type:"classify",
+    intro:"Каким инструментом удобнее всего решить задачу?",
+    options:["Jira","Postman","DevTools","SQL","TestRail"],
+    items:[
+      {scn:"Завести баг и следить за его статусом до закрытия.", a:"Jira"},
+      {scn:"Отправить запрос к API и проверить тело ответа.", a:"Postman"},
+      {scn:"Посмотреть сетевые запросы и ошибки в консоли браузера.", a:"DevTools"},
+      {scn:"Проверить, что заказ реально записался в базу данных.", a:"SQL"},
+      {scn:"Хранить набор тест-кейсов и отмечать результаты прогона.", a:"TestRail"}
+    ]
+  },
+  quiz:[
+    {q:"Где удобнее всего тестировать API?", o:["Jira","Postman","TestRail","Excel"], a:1, e:"Postman создан для отправки запросов к API и проверки ответов."},
+    {q:"Зачем тестировщику базовый SQL?", o:["чтобы писать код продукта","чтобы проверять данные в базе напрямую","это не нужно QA","чтобы рисовать дизайн"], a:1, e:"SQL-запросом можно убедиться, что данные сохранились правильно."},
+    {q:"Во вкладке Network в DevTools можно увидеть:", o:["погоду","запросы страницы и их статус-коды","список друзей","настройки телефона"], a:1, e:"Network показывает все сетевые запросы и ответы страницы."}
+  ]
+},
+
+{
+  id:"career", part:"D", num:"14", title:"Путь в профессию",
+  lead:"Финал: как расти от джуна, что учить дальше, как собрать портфолио и подготовиться к собеседованию.",
+  theory:[
+    {t:"h", v:"Грейды: куда расти"},
+    {t:"kv", v:[
+      {k:"Junior", d:"Знает основы, выполняет задачи под присмотром, учится."},
+      {k:"Middle", d:"Работает самостоятельно, берёт сложные задачи, помогает джунам."},
+      {k:"Senior", d:"Отвечает за качество и процессы, принимает решения, наставляет."}
+    ]},
+    {t:"h", v:"Ручное → автоматизация"},
+    {t:"p", v:"Большинство начинают с <b>ручного тестирования</b> — это не требует программирования. Когда основы уверенные, можно идти в <b>автоматизацию</b>: учат язык (часто Python или JavaScript) и инструмент (Selenium / Playwright)."},
+    {t:"h", v:"Что учить по шагам"},
+    {t:"ol", v:[
+      "Уверенно писать <b>чек-листы, тест-кейсы и баг-репорты</b> на реальных примерах.",
+      "Освоить <b>DevTools</b> и базовый <b>SQL</b> (SELECT с WHERE).",
+      "Научиться тестировать <b>API в Postman</b>.",
+      "Изучить <b>один язык</b> программирования для автоматизации.",
+      "Взять <b>инструмент автоматизации</b> и автоматизировать первые сценарии."
+    ]},
+    {t:"h", v:"Портфолио и собеседование"},
+    {t:"ul", v:[
+      "<b>Портфолио:</b> возьми любой реальный сайт, составь чек-лист, напиши тест-кейсы и заведи баги «как на работе».",
+      "<b>На собеседовании:</b> умей объяснить термины своими словами, разобрать тест-дизайн на примере поля, рассказать про разницу Severity и Priority.",
+      "<b>Soft skills:</b> аккуратность, любопытство, умение чётко и спокойно описывать проблему."
+    ]},
+    {t:"note", v:"<b>Поздравляю — ты прошёл основы QA с нуля.</b> Дальше всё решает практика: бери продукт и тестируй его по-настоящему. Лучший способ закрепить — применить."}
+  ],
+  practice:{
+    type:"truefalse",
+    intro:"Правда или ложь? Развеем частые мифы о профессии.",
+    statements:[
+      {text:"Чтобы начать в QA, обязательно уметь программировать.", t:false, why:"Ручной тестировщик начинает без кода. Программирование нужно позже — для автоматизации."},
+      {text:"Тестировщик — это про внимательность, любопытство и системность.", t:true, why:"Именно эти качества важнее всего на старте."},
+      {text:"Хорошее портфолио для джуна — реальные чек-листы, тест-кейсы и баг-репорты.", t:true, why:"Практические артефакты ценятся выше списка пройденных курсов."},
+      {text:"Severity и Priority — это всегда одно и то же.", t:false, why:"Severity — техническая серьёзность, Priority — срочность для бизнеса; они могут не совпадать."}
+    ]
+  },
+  quiz:[
+    {q:"С чего обычно начинают путь в QA?", o:["сразу с автоматизации на Java","с ручного тестирования и основ","с написания операционных систем","с дизайна интерфейсов"], a:1, e:"Сначала ручное тестирование и фундамент, потом автоматизация."},
+    {q:"Что точно стоит освоить ручному тестировщику?", o:["только теорию","DevTools, базовый SQL и Postman","ничего сверх курса","только Excel"], a:1, e:"Эти инструменты нужны почти на каждой работе."},
+    {q:"Лучшее портфолио для джуна —", o:["диплом без практики","реальные артефакты: чек-листы, тест-кейсы и баг-репорты по продукту","список просмотренных видео","пустое резюме"], a:1, e:"Покажи, что умеешь применять знания на практике."}
+  ]
+}
+
+];
+
+/* =========================================================
+   СОСТОЯНИЕ
+   ========================================================= */
+const state = { done:{} };   // ключ `${moduleId}:practice` / `${moduleId}:quiz`
+let current = 0;
+
+function totalTests(){
+  let n=0;
+  MODULES.forEach(m=>{ if(m.practice) n++; if(m.quiz&&m.quiz.length) n++; });
+  return n;
+}
+function passedTests(){ return Object.values(state.done).filter(Boolean).length; }
+function markDone(key){ state.done[key]=true; saveProgress(); refreshProgress(); renderTabs(); }
+
+function moduleStatus(m){
+  const hasP=!!m.practice, hasQ=!!(m.quiz&&m.quiz.length);
+  const pd=state.done[m.id+":practice"], qd=state.done[m.id+":quiz"];
+  const total=(hasP?1:0)+(hasQ?1:0);
+  const got=(hasP&&pd?1:0)+(hasQ&&qd?1:0);
+  if(total>0 && got===total) return "done";
+  if(got>0) return "prog";
+  return "todo";
+}
+
+/* =========================================================
+   РЕНДЕР: шапка-прогресс и табы
+   ========================================================= */
+function refreshProgress(){
+  const tot=totalTests(), pas=passedTests();
+  document.getElementById("passN").textContent=pas;
+  document.getElementById("totN").textContent=tot;
+  document.getElementById("barFill").style.width=(tot? (pas/tot*100):0)+"%";
+  const lbl=document.querySelector(".run-head .lbl");
+  if(lbl) lbl.textContent=(tot && pas>=tot) ? "Курс пройден 🎉" : "Тестов пройдено";
+}
+function renderTabs(){
+  const wrap=document.getElementById("tabs");
+  wrap.innerHTML="";
+  MODULES.forEach((m,i)=>{
+    const st=moduleStatus(m);
+    const b=document.createElement("button");
+    b.className="tab"+(i===current?" active":"");
+    let stIcon = st==="done" ? "<span class='st done'>✓</span>"
+              : st==="prog" ? "<span class='st prog'>●</span>"
+              : "<span class='st todo'></span>";
+    b.innerHTML = stIcon + "<span class='num'>"+m.num+"</span><span>"+m.title+"</span>";
+    b.onclick=()=>{ current=i; render(); window.scrollTo({top:0,behavior:'smooth'}); };
+    wrap.appendChild(b);
+  });
+  // прокрутить активный таб в зону видимости
+  const act=wrap.querySelector(".tab.active");
+  if(act) act.scrollIntoView({inline:'center',block:'nearest'});
+}
+
+/* =========================================================
+   РЕНДЕР: блоки теории
+   ========================================================= */
+function theoryHTML(blocks){
+  return blocks.map(b=>{
+    if(b.t==="p")   return "<p>"+b.v+"</p>";
+    if(b.t==="h")   return "<h3 style='font-family:var(--disp);font-size:16px;margin:18px 0 10px;font-weight:600'>"+b.v+"</h3>";
+    if(b.t==="ul")  return "<ul class='clean'>"+b.v.map(x=>"<li>"+x+"</li>").join("")+"</ul>";
+    if(b.t==="ol")  return "<ol class='steps'>"+b.v.map(x=>"<li>"+x+"</li>").join("")+"</ol>";
+    if(b.t==="note")return "<div class='note"+(b.warn?" warn":"")+"'>"+b.v+"</div>";
+    if(b.t==="code")return "<pre class='code'>"+esc(b.v)+"</pre>";
+    if(b.t==="kv")  return "<div class='kv'>"+b.v.map(x=>"<div><b>"+x.k+"</b><span>"+x.d+"</span></div>").join("")+"</div>";
+    if(b.t==="cards"||b.t==="grid"){
+      const cls=b.t==="grid"?"grid2":"grid2";
+      return "<div class='"+cls+"'>"+b.v.map(c=>
+        "<div class='mini'><span class='pill' style='background:var(--"+c.pc+"-soft);color:var(--"+c.pc+"-ink)'>"+c.p+"</span>"+
+        "<h4>"+c.h+"</h4><p>"+c.d+"</p></div>").join("")+"</div>";
+    }
+    if(b.t==="table"){
+      return "<table class='t'><thead><tr>"+b.head.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+
+        b.rows.map(r=>"<tr>"+r.map((c,i)=>"<td"+(i===0?" class='mono'":"")+">"+c+"</td>").join("")+"</tr>").join("")+
+        "</tbody></table>";
+    }
+    return "";
+  }).join("");
+}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+/* =========================================================
+   РЕНДЕР МОДУЛЯ
+   ========================================================= */
+function render(){
+  const m=MODULES[current];
+  const v=document.getElementById("view");
+  let html="";
+  html+="<div class='eyebrow'>"+(m.part?("Часть "+m.part+" · "):"")+"Модуль "+m.num+" из "+MODULES.length+"</div>";
+  html+="<h1 class='mt'>"+m.title+"</h1>";
+  html+="<p class='lead'>"+m.lead+"</p>";
+
+  html+="<section class='block'><h2><span class='tg'>Теория</span></h2>"+theoryHTML(m.theory)+"</section>";
+
+  if(m.practice){
+    html+="<section class='block'><h2><span class='tg prac'>Практика</span> Закрепи на деле</h2>";
+    html+="<div id='practiceMount'></div></section>";
+  }
+  if(m.quiz&&m.quiz.length){
+    html+="<section class='block'><h2><span class='tg quiz'>Квиз</span> Проверь себя</h2>";
+    html+="<div id='quizMount'></div></section>";
+  }
+
+  html+="<div class='pager'>";
+  html+="<button "+(current===0?"disabled":"")+" id='prevBtn'>← Назад</button>";
+  html+="<button class='nx' "+(current===MODULES.length-1?"disabled":"")+" id='nextBtn'>Дальше →</button>";
+  html+="</div>";
+
+  v.innerHTML=html;
+
+  if(m.practice) mountPractice(m);
+  if(m.quiz&&m.quiz.length) mountQuiz(m);
+
+  const pb=document.getElementById("prevBtn"), nb=document.getElementById("nextBtn");
+  if(pb) pb.onclick=()=>{ if(current>0){current--; render(); window.scrollTo({top:0,behavior:'smooth'});} };
+  if(nb) nb.onclick=()=>{ if(current<MODULES.length-1){current++; render(); window.scrollTo({top:0,behavior:'smooth'});} };
+
+  renderTabs();
+}
+
+/* =========================================================
+   ПРАКТИКА — диспетчер по типам
+   ========================================================= */
+function mountPractice(m){
+  const el=document.getElementById("practiceMount");
+  const p=m.practice;
+  if(p.type==="classify")      el.innerHTML=renderClassify(p), bindClassify(el,p,m.id);
+  else if(p.type==="boundary") renderBoundary(el,p,m.id);
+  else if(p.type==="pickvalues")el.innerHTML=renderPick(p), bindPick(el,p,m.id);
+  else if(p.type==="builder")  el.innerHTML=renderBuilder(p), bindBuilder(el,p,m.id);
+  else if(p.type==="sevpri")   el.innerHTML=renderSevpri(p), bindSevpri(el,p,m.id);
+  else if(p.type==="match")    el.innerHTML=renderMatch(p), bindMatch(el,p,m.id);
+  else if(p.type==="truefalse")el.innerHTML=renderTruefalse(p), bindTruefalse(el,p,m.id);
+  else if(p.type==="order")    el.innerHTML=renderOrder(p), bindOrder(el,p,m.id);
+}
+
+/* ---- truefalse: правда / ложь по каждому утверждению ---- */
+function renderTruefalse(p){
+  let h="<div class='task'><div class='q'>"+p.intro+"</div>";
+  p.statements.forEach((s,i)=>{
+    h+="<div class='tf-row' data-row='"+i+"'><span class='scn'>"+s.text+"</span><div class='tf-btns'>"+
+       "<button class='opt tfb' data-row='"+i+"' data-v='true'><span class='ic'></span>Правда</button>"+
+       "<button class='opt tfb' data-row='"+i+"' data-v='false'><span class='ic'></span>Ложь</button>"+
+       "</div><div class='fb' data-fb='"+i+"'></div></div>";
+  });
+  h+="</div>";
+  return h;
+}
+function bindTruefalse(el,p,mid){
+  const ans={};
+  el.querySelectorAll(".tfb").forEach(btn=>{
+    btn.onclick=()=>{
+      const row=+btn.dataset.row; if(ans[row]) return; ans[row]=true;
+      const chose=btn.dataset.v==="true", correct=p.statements[row].t;
+      el.querySelectorAll(".tfb[data-row='"+row+"']").forEach(b=>{
+        b.disabled=true;
+        const bv=b.dataset.v==="true";
+        if(bv===correct){ b.classList.add("correct"); b.querySelector(".ic").textContent="✓"; }
+        else if(b===btn){ b.classList.add("wrong"); b.querySelector(".ic").textContent="✕"; }
+      });
+      const fb=el.querySelector("[data-fb='"+row+"']");
+      const right=chose===correct;
+      fb.className="fb show "+(right?"ok":"no");
+      fb.innerHTML=(right?"<b>Верно. </b>":"<b>На самом деле — "+(correct?"правда":"ложь")+". </b>")+(p.statements[row].why||"");
+      if(Object.keys(ans).length===p.statements.length) markDone(mid+":practice");
+    };
+  });
+}
+
+/* ---- order: расставить шаги по порядку ---- */
+function renderOrder(p){
+  const sh=p.items.map((_,i)=>i).sort(()=>Math.random()-0.5);
+  let h="<div class='task'><div class='q'>"+p.intro+"</div>";
+  h+="<div class='ord-seq' id='ordSeq'></div>";
+  h+="<p style='font-size:13px;color:var(--muted);margin:0 0 8px'>Доступные шаги:</p>";
+  h+="<div class='ord-pool' id='ordPool'>";
+  sh.forEach(i=>{ h+="<button class='ord-item' data-idx='"+i+"'>"+p.items[i]+"</button>"; });
+  h+="</div><div class='btn-row'><button class='btn' data-act='check'>Проверить</button><button class='btn ghost' data-act='reset'>Сброс</button></div>";
+  h+="<div class='fb' id='ordFb'></div></div>";
+  return h;
+}
+function bindOrder(el,p,mid){
+  let seq=[];
+  const seqEl=el.querySelector("#ordSeq"), poolEl=el.querySelector("#ordPool"), fb=el.querySelector("#ordFb");
+  function draw(){
+    seqEl.innerHTML=seq.map((oi,pos)=>
+      "<div class='ord-slot' data-pos='"+pos+"'><span class='n'>"+(pos+1)+"</span><span class='tx'>"+p.items[oi]+"</span><span class='x'>✕</span></div>"
+    ).join("") || "<div class='ord-empty'>Нажимай шаги ниже, чтобы выстроить порядок</div>";
+    seqEl.querySelectorAll(".ord-slot").forEach(slot=>{
+      slot.onclick=()=>{ const pos=+slot.dataset.pos, oi=seq[pos]; seq.splice(pos,1);
+        const b=poolEl.querySelector(".ord-item[data-idx='"+oi+"']"); if(b) b.disabled=false; fb.className="fb"; draw(); };
+    });
+  }
+  poolEl.querySelectorAll(".ord-item").forEach(btn=>{
+    btn.onclick=()=>{ if(btn.disabled) return; seq.push(+btn.dataset.idx); btn.disabled=true; fb.className="fb"; draw(); };
+  });
+  el.querySelector("[data-act='reset']").onclick=()=>{ seq=[]; poolEl.querySelectorAll(".ord-item").forEach(b=>b.disabled=false); fb.className="fb"; draw(); };
+  el.querySelector("[data-act='check']").onclick=()=>{
+    if(seq.length!==p.items.length){ fb.className="fb show no"; fb.innerHTML="Сначала расставь все шаги."; return; }
+    let ok=true;
+    seqEl.querySelectorAll(".ord-slot").forEach((slot,pos)=>{
+      const correct=seq[pos]===pos;
+      slot.classList.toggle("ok",correct); slot.classList.toggle("no",!correct);
+      if(!correct) ok=false;
+    });
+    fb.className="fb show "+(ok?"ok":"no");
+    fb.innerHTML=ok?"<b>Верный порядок!</b> Отлично разобрался.":"<b>Пока не то.</b> Шаги в красном стоят не на своих местах — поправь порядок.";
+    if(ok) markDone(mid+":practice");
+  };
+  draw();
+}
+
+/* ---- classify: для каждой ситуации выбрать вариант ---- */
+function renderClassify(p){
+  let h="<div class='task'><div class='q'>"+p.intro+"</div>";
+  p.items.forEach((it,idx)=>{
+    h+="<div style='margin-bottom:16px' data-row='"+idx+"'>";
+    h+="<div class='q' style='margin-bottom:8px'><span class='scn'>"+it.scn+"</span></div>";
+    h+="<div class='opts'>";
+    p.options.forEach(o=>{
+      h+="<button class='opt' data-row='"+idx+"' data-val=\""+o+"\"><span class='ic'></span>"+o+"</button>";
+    });
+    h+="</div></div>";
+  });
+  h+="<div class='fb' id='clFb'></div></div>";
+  return h;
+}
+function bindClassify(el,p,mid){
+  const answered={};
+  el.querySelectorAll(".opt").forEach(btn=>{
+    btn.onclick=()=>{
+      const row=+btn.dataset.row;
+      if(answered[row]) return;
+      answered[row]=true;
+      const val=btn.dataset.val, correct=p.items[row].a;
+      el.querySelectorAll(".opt[data-row='"+row+"']").forEach(b=>{
+        b.disabled=true;
+        if(b.dataset.val===correct){ b.classList.add("correct"); b.querySelector(".ic").textContent="✓"; }
+        else if(b===btn){ b.classList.add("wrong"); b.querySelector(".ic").textContent="✕"; }
+      });
+      if(Object.keys(answered).length===p.items.length){
+        const allRight=p.items.every((it,i)=>true);
+        const fb=el.querySelector("#clFb");
+        fb.className="fb show ok";
+        fb.innerHTML="<b>Готово!</b> Все ситуации разобраны. Сверься с подсветкой: зелёное — верный вариант.";
+        markDone(mid+":practice");
+      }
+    };
+  });
+}
+
+/* ---- boundary: интерактивный классификатор + чипы границ ---- */
+function renderBoundary(el,p,mid){
+  el.innerHTML=
+    "<div class='task'>"+
+      "<div class='q'>Поле «"+p.label+"»: допустимо <b>от "+p.min+" до "+p.max+"</b> включительно.</div>"+
+      "<div class='bound-io'>"+
+        "<input id='bIn' type='number' placeholder='число' aria-label='Введите число'/>"+
+        "<span id='bVerd' class='verdict' style='display:none'></span>"+
+      "</div>"+
+      "<p style='font-size:13px;color:var(--muted);margin:8px 0 0'>Нажми на граничные значения и посмотри, как меняется класс:</p>"+
+      "<div class='chips' id='bChips'></div>"+
+      "<div class='fb' id='bFb'></div>"+
+      (p.second? "<div style='height:1px;background:var(--line);margin:18px 0'></div><div id='secMount'></div>":"")+
+    "</div>";
+
+  const input=el.querySelector("#bIn"), verd=el.querySelector("#bVerd");
+  const tried=new Set();
+  function classify(n){
+    if(n===""||isNaN(n)){ verd.style.display="none"; return; }
+    n=Number(n);
+    verd.style.display="inline-block";
+    if(n===p.min||n===p.max){ verd.className="verdict v-bound"; verd.textContent="Граница · валидно"; }
+    else if(n>p.min&&n<p.max){ verd.className="verdict v-valid"; verd.textContent="Валидно"; }
+    else { verd.className="verdict v-invalid"; verd.textContent="Невалидно"; }
+    tried.add(n);
+    if(tried.size>=3 && !state.done[mid+":practice"]){
+      const fb=el.querySelector("#bFb");
+      fb.className="fb show ok";
+      fb.innerHTML="<b>Отлично!</b> Ты проверил несколько граничных значений — именно так и работает BVA: краевые точки самые «багоопасные».";
+      // отметим done только если второй блок отсутствует
+      if(!p.second) markDone(mid+":practice");
+    }
+  }
+  input.oninput=()=>classify(input.value);
+
+  const chips=el.querySelector("#bChips");
+  p.bounds.forEach(b=>{
+    const c=document.createElement("button");
+    const isB=(b===p.min||b===p.max);
+    c.className="chip"+(isB?" b":"");
+    c.textContent=b;
+    c.onclick=()=>{ input.value=b; classify(b); };
+    chips.appendChild(c);
+  });
+
+  if(p.second){
+    const sm=el.querySelector("#secMount");
+    sm.innerHTML=renderPick(p.second, true);
+    bindPick(sm,p.second,mid,true);
+  }
+}
+
+/* ---- pickvalues: мультивыбор валидных значений ---- */
+function renderPick(p, embedded){
+  let h="<div"+(embedded?"":" class='task'")+">";
+  h+="<div class='q'>"+p.intro+"</div><div class='opts'>";
+  p.candidates.forEach((c,i)=>{
+    h+="<button class='opt' data-i='"+i+"'><span class='ic'></span>"+c.v+"</button>";
+  });
+  h+="</div><div class='btn-row'><button class='btn' data-act='check'>Проверить</button></div>";
+  h+="<div class='fb' id='pkFb'></div></div>";
+  return h;
+}
+function bindPick(el,p,mid,embedded){
+  const sel=new Set();
+  el.querySelectorAll(".opt").forEach(btn=>{
+    btn.onclick=()=>{
+      const i=+btn.dataset.i;
+      if(sel.has(i)){ sel.delete(i); btn.style.borderColor=""; btn.style.background=""; btn.querySelector(".ic").textContent=""; btn.querySelector(".ic").style.background=""; }
+      else { sel.add(i); btn.querySelector(".ic").textContent="✓"; btn.querySelector(".ic").style.background="var(--accent)"; btn.querySelector(".ic").style.borderColor="var(--accent)"; btn.querySelector(".ic").style.color="#fff"; btn.style.borderColor="var(--accent)"; btn.style.background="var(--accent-soft)"; }
+    };
+  });
+  el.querySelector("[data-act='check']").onclick=()=>{
+    let ok=true;
+    el.querySelectorAll(".opt").forEach(btn=>{
+      const i=+btn.dataset.i, should=p.candidates[i].ok, chosen=sel.has(i);
+      btn.disabled=true;
+      btn.style.borderColor=""; btn.style.background="";
+      const ic=btn.querySelector(".ic"); ic.style.background=""; ic.style.borderColor=""; ic.style.color="";
+      if(should){ btn.classList.add("correct"); ic.textContent="✓"; }
+      else { ic.textContent=""; }
+      if(chosen!==should) ok=false;
+      if(chosen&&!should){ btn.classList.add("wrong"); ic.textContent="✕"; }
+    });
+    const fb=el.querySelector("#pkFb");
+    fb.className="fb show "+(ok?"ok":"no");
+    fb.innerHTML=ok
+      ? "<b>Верно!</b> Ты выделил все валидные значения, включая граничные 8 и 16."
+      : "<b>Почти.</b> Зелёным отмечены действительно валидные значения. Обрати внимание на границы 8 и 16 символов.";
+    el.querySelector("[data-act='check']").disabled=true;
+    if(ok) markDone(mid+":practice");
+  };
+}
+
+/* ---- builder: написать тест-кейс + показать пример ---- */
+function renderBuilder(p){
+  let h="<div class='task'><div class='q'>"+p.intro+"</div>";
+  p.fields.forEach((f,i)=>{
+    h+="<div class='bld-field'><label>"+f.k+" <span class='hint'>— "+f.hint+"</span></label>"+
+       "<textarea class='ta' data-i='"+i+"' rows='2'></textarea></div>";
+  });
+  h+="<div class='btn-row'><button class='btn' data-act='sample'>Показать пример</button>"+
+     "<button class='btn ghost' data-act='done'>Я заполнил — готово</button></div>";
+  h+="<div class='sample' id='blSample'><h5>Пример хорошего тест-кейса</h5>"+
+     p.sample.map(s=>"<div class='row'><b>"+s.b+"</b>"+s.v+"</div>").join("")+"</div>";
+  h+="<div class='fb' id='blFb'></div></div>";
+  return h;
+}
+function bindBuilder(el,p,mid){
+  el.querySelector("[data-act='sample']").onclick=()=>{
+    el.querySelector("#blSample").classList.toggle("show");
+  };
+  el.querySelector("[data-act='done']").onclick=()=>{
+    const filled=[...el.querySelectorAll(".ta")].filter(t=>t.value.trim().length>2).length;
+    const fb=el.querySelector("#blFb");
+    if(filled>=3){
+      fb.className="fb show ok";
+      fb.innerHTML="<b>Засчитано!</b> Открой пример и сравни структуру: заголовок, предусловия, чёткие шаги, измеримый ожидаемый результат.";
+      el.querySelector("#blSample").classList.add("show");
+      markDone(mid+":practice");
+    } else {
+      fb.className="fb show no";
+      fb.innerHTML="Заполни хотя бы заголовок, шаги и ожидаемый результат своими словами, затем нажми «готово».";
+    }
+  };
+}
+
+/* ---- sevpri: выбрать Severity и Priority ---- */
+function renderSevpri(p){
+  let h="<div class='task'><div class='q'>"+p.intro+"</div>";
+  p.items.forEach((it,idx)=>{
+    h+="<div style='margin-bottom:18px' data-row='"+idx+"'>"+
+       "<span class='scn'>"+it.scn+"</span>"+
+       "<div style='display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px'>"+
+         "<div><label style='font-size:12px;color:var(--muted);display:block;margin-bottom:4px'>Severity</label>"+
+           selHTML("sev",idx,p.sevs)+"</div>"+
+         "<div><label style='font-size:12px;color:var(--muted);display:block;margin-bottom:4px'>Priority</label>"+
+           selHTML("pri",idx,p.pris)+"</div>"+
+       "</div>"+
+       "<div class='fb' data-fb='"+idx+"'></div>"+
+       "</div>";
+  });
+  h+="<div class='btn-row'><button class='btn' data-act='check'>Проверить</button></div></div>";
+  return h;
+}
+function selHTML(kind,idx,arr){
+  return "<select class='sel' data-kind='"+kind+"' data-row='"+idx+"'>"+
+    "<option value=''>— выбрать —</option>"+
+    arr.map(x=>"<option value=\""+x+"\">"+x+"</option>").join("")+"</select>";
+}
+function bindSevpri(el,p,mid){
+  el.querySelector("[data-act='check']").onclick=()=>{
+    let allRight=true, answered=true;
+    p.items.forEach((it,idx)=>{
+      const sv=el.querySelector("select[data-kind='sev'][data-row='"+idx+"']");
+      const pr=el.querySelector("select[data-kind='pri'][data-row='"+idx+"']");
+      const fb=el.querySelector("[data-fb='"+idx+"']");
+      if(!sv.value||!pr.value){ answered=false; }
+      const sOk=sv.value===it.sev, pOk=pr.value===it.pri;
+      sv.className="sel "+(sv.value? (sOk?"ok":"no"):"");
+      pr.className="sel "+(pr.value? (pOk?"ok":"no"):"");
+      if(sv.value&&pr.value){
+        fb.className="fb show "+((sOk&&pOk)?"ok":"no");
+        fb.innerHTML=(sOk&&pOk?"<b>Верно.</b> ":"<b>Правильно: Severity "+it.sev+", Priority "+it.pri+".</b> ")+it.why;
+      }
+      if(!sOk||!pOk) allRight=false;
+    });
+    if(answered&&allRight) markDone(mid+":practice");
+  };
+}
+
+/* ---- match: сопоставить код и значение ---- */
+function renderMatch(p){
+  const meanings=p.pairs.map(x=>x.meaning).sort(()=>Math.random()-0.5);
+  let h="<div class='task'><div class='q'>"+p.intro+"</div><div class='matchgrid'>";
+  p.pairs.forEach((pr,idx)=>{
+    h+="<div class='mcode'>"+pr.code+"</div>";
+    h+="<select class='sel' data-row='"+idx+"'><option value=''>— выбери значение —</option>"+
+       meanings.map(mn=>"<option value=\""+mn+"\">"+mn+"</option>").join("")+"</select>";
+  });
+  h+="</div><div class='btn-row'><button class='btn' data-act='check'>Проверить</button></div>";
+  h+="<div class='fb' id='mtFb'></div></div>";
+  return h;
+}
+function bindMatch(el,p,mid){
+  el.querySelector("[data-act='check']").onclick=()=>{
+    let right=0, answered=0;
+    p.pairs.forEach((pr,idx)=>{
+      const s=el.querySelector("select[data-row='"+idx+"']");
+      if(s.value) answered++;
+      const ok=s.value===pr.meaning;
+      s.className="sel "+(s.value?(ok?"ok":"no"):"");
+      if(ok) right++;
+    });
+    const fb=el.querySelector("#mtFb");
+    if(answered<p.pairs.length){
+      fb.className="fb show no"; fb.innerHTML="Заполни все строки, прежде чем проверять.";
+      return;
+    }
+    if(right===p.pairs.length){
+      fb.className="fb show ok"; fb.innerHTML="<b>Идеально!</b> Все коды на месте. Эти статусы тестировщик видит в Network и в ответах API каждый день.";
+      markDone(mid+":practice");
+    } else {
+      fb.className="fb show no";
+      fb.innerHTML="<b>Верных: "+right+" из "+p.pairs.length+".</b> Зелёные — правильные, красные — поправь и проверь снова.";
+    }
+  };
+}
+
+/* =========================================================
+   КВИЗ
+   ========================================================= */
+function mountQuiz(m){
+  const el=document.getElementById("quizMount");
+  // перемешиваем варианты, чтобы правильный ответ был в случайном месте
+  const prepared=m.quiz.map(q=>{
+    const opts=q.o.map((text,i)=>({text, correct:i===q.a}));
+    for(let i=opts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=opts[i]; opts[i]=opts[j]; opts[j]=t; }
+    return {q:q.q, e:q.e, opts};
+  });
+  let h="<div class='task'>";
+  prepared.forEach((q,qi)=>{
+    h+="<div style='margin-bottom:18px' data-q='"+qi+"'>";
+    h+="<div class='q'>"+(qi+1)+". "+q.q+"</div><div class='opts'>";
+    q.opts.forEach((o,oi)=>{
+      h+="<button class='opt' data-q='"+qi+"' data-o='"+oi+"' data-correct='"+(o.correct?1:0)+"'><span class='ic'></span>"+o.text+"</button>";
+    });
+    h+="</div><div class='fb' data-qfb='"+qi+"'></div></div>";
+  });
+  h+="</div>";
+  el.innerHTML=h;
+
+  const answered={};
+  el.querySelectorAll(".opt").forEach(btn=>{
+    btn.onclick=()=>{
+      const qi=+btn.dataset.q;
+      if(answered[qi]) return;
+      answered[qi]=true;
+      const chosenCorrect=btn.dataset.correct==="1";
+      el.querySelectorAll(".opt[data-q='"+qi+"']").forEach(b=>{
+        b.disabled=true;
+        if(b.dataset.correct==="1"){ b.classList.add("correct"); b.querySelector(".ic").textContent="✓"; }
+        else if(b===btn){ b.classList.add("wrong"); b.querySelector(".ic").textContent="✕"; }
+      });
+      const fb=el.querySelector("[data-qfb='"+qi+"']");
+      fb.className="fb show "+(chosenCorrect?"ok":"no");
+      fb.innerHTML=(chosenCorrect?"<b>Верно. </b>":"<b>Не совсем. </b>")+prepared[qi].e;
+      if(Object.keys(answered).length===prepared.length) markDone(m.id+":quiz");
+    };
+  });
+}
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+loadProgress();
+refreshProgress();
+render();
+</script>
+</body>
+</html>
